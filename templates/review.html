@@ -3,7 +3,9 @@
 <p class="meta">Tsenta filled this form. Answer any open question, then approve. Approving uses your credit; rejecting refunds it.</p>
 <form method="post"><input type="hidden" name="review_id" value="{{ review_id or '' }}">
 {% for f in fields %}<label>{{ f.label or f.question or f.fieldId }}{% if f.needsAnswer %} <span style="color:#b45309">(needs your answer)</span>{% endif %}</label>
-<input name="f_{{ f.fieldId }}" value="{{ f.value if f.value is not none else '' }}" {{ 'required' if f.needsAnswer }}>{% endfor %}
+{% if f.options %}<select name="f_{{ f.fieldId }}" {{ 'required' if f.needsAnswer }} {{ 'disabled' if f.editable == false }}>
+<option value="">Choose…</option>{% for o in f.options %}<option value="{{ o.value }}" {{ 'selected' if f.value == o.value }}>{{ o.label }}</option>{% endfor %}</select>
+{% else %}<input name="f_{{ f.fieldId }}" value="{{ f.value if f.value is not none else '' }}" {{ 'required' if f.needsAnswer }} {{ 'disabled' if f.editable == false }}>{% endif %}{% endfor %}
 {% if not fields %}<p class="meta">No editable fields returned.</p>{% endif %}
 <p style="display:flex;gap:10px;margin-top:20px"><button class="btn" name="decision" value="approve">Approve &amp; submit</button>
 <button class="btn red" name="decision" value="reject" formnovalidate>Reject</button></p></form></div>{% endblock %}

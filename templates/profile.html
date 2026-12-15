@@ -4,10 +4,15 @@
 <div><label>First name</label><input name="first_name" value="{{ user.first_name }}" required></div>
 <div><label>Last name</label><input name="last_name" value="{{ user.last_name }}" required></div>
 <div><label>Phone (with country code)</label><input name="phone" value="{{ user.phone }}" placeholder="+91 98765 43210" required></div>
-<div><label>ZIP / PIN code</label><input name="zip" value="{{ user.zip }}" required></div>
+<div><label>US ZIP code (5 digits)</label><input name="zip" value="{{ user.zip }}" pattern="\d{5}" maxlength="5" required></div>
 <div><label>City</label><input name="city" value="{{ user.city }}"></div>
 <div><label>State</label><input name="state" value="{{ user.state }}"></div></div>
+<div class="row">
+<div><label>Authorized to work in the US?</label><select name="auth_us"><option value="">Prefer to answer per job</option>
+<option value="yes" {{ 'selected' if user.auth_us=='yes' }}>Yes</option><option value="no" {{ 'selected' if user.auth_us=='no' }}>No</option></select></div>
+<div><label>Need visa sponsorship?</label><select name="needs_sponsor"><option value="">Prefer to answer per job</option>
+<option value="yes" {{ 'selected' if user.needs_sponsor=='yes' }}>Yes</option><option value="no" {{ 'selected' if user.needs_sponsor=='no' }}>No</option></select></div></div>
 <label>Public resume URL (HTTPS PDF, max 5 MB). Needed only for live mode</label>
 <input name="resume_url" value="{{ user.resume_url }}" placeholder="https://...">
-<p class="meta">Note: Tsenta documents the ZIP as a 5-digit US ZIP. Test whether an Indian PIN code is accepted in sandbox.</p>
+<p class="meta">Tsenta applies to US jobs and needs a real US ZIP. Only answer the two questions above if you are sure: they go on real forms.</p>
 <button class="btn">Save profile</button></form></div>{% endblock %}

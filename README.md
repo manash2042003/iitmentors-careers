@@ -15,7 +15,8 @@ python app.py            # http://localhost:5000
 
 **Files:** `app.py` routes and credit logic, `apify_client.py` Apify calls + mock, `db.py` SQLite (users, append-only credit ledger, applications), `templates/` + `static/style.css` IIT Mentors-style UI.
 **Moving into the IIT Mentors repo later:** `apify_client.py` and the `reconcile`/`refund_once` logic in `app.py` are the reusable core; the rest is UI/auth you'd replace with theirs.
-**Known gaps (to do before real users):** CSRF protection, Razorpay payments, Apify webhook instead of polling (needs a public URL), hosted resume upload, Gmail connect flow is untested (the shape of the OUTPUT record is unverified), the review-form field names are read defensively and unverified against the real actor, and PIN-code acceptance is unverified.
+**Verified in sandbox (real actor):** apply -> NEEDS_REVIEW -> approve -> SUBMITTED works. The actor only accepts a 5-digit **US ZIP** (an Indian PIN gives invalid_candidate), so the product targets US jobs.
+**Known gaps (to do before real users):** CSRF protection, Razorpay payments, Apify webhook instead of polling (needs a public URL), hosted resume upload, Gmail connect flow untested (OUTPUT record shape unverified), real job search untested (needs paid Apify plan).
 
 ---
 # Job platform on Tsenta + Apify: a beginner's walkthrough

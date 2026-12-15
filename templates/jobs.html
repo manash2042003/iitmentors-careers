@@ -5,6 +5,9 @@
 <div><label>Country</label><input name="country" value="{{ q.country or 'US' }}" maxlength="2"></div>
 <div><label>Workplace</label><select name="workplaceType"><option value="">Any</option>
 {% for w in ['REMOTE','HYBRID','ONSITE'] %}<option {{ 'selected' if q.workplaceType==w }}>{{ w }}</option>{% endfor %}</select></div>
+<div><label>Visa sponsorship</label><select name="sponsorship"><option value="">Any</option>
+{% for v, t in [('SPONSORS','Sponsors'),('CASE_BY_CASE','Case by case'),('NO_SPONSORSHIP','Does not sponsor')] %}<option value="{{ v }}" {{ 'selected' if q.sponsorship==v }}>{{ t }}</option>{% endfor %}</select></div>
+<div><label class="consent" style="margin:0"><input type="checkbox" name="onlyH1b" value="1" {{ 'checked' if q.onlyH1b }}> Only H-1B employers</label></div>
 <div><button class="btn">Search</button></div></form>
 {% if note %}<div class="flash info" style="margin-top:14px">{{ note }}</div>{% endif %}
 {% for j in results %}<div class="job"><div><h3>{{ j.title }}</h3>

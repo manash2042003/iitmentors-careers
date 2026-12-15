@@ -30,7 +30,12 @@ def close_db(_=None):
         db.close()
 
 def init_db(path="app.db"):
-    c = sqlite3.connect(path); c.executescript(SCHEMA); c.commit(); c.close()
+    c = sqlite3.connect(path); c.executescript(SCHEMA)
+    have = {r[1] for r in c.execute("PRAGMA table_info(users)")}
+    for col in ("auth_us", "needs_sponsor"):       # '' = unknown, 'yes', 'no'
+        if col not in have:
+            c.execute(f"ALTER TABLE users ADD COLUMN {col} TEXT DEFAULT ''")
+    c.commit(); c.close()
 
 def balance(db, uid):
     return db.execute("SELECT COALESCE(SUM(amount),0) FROM ledger WHERE user_id=?", (uid,)).fetchone()[0]

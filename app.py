@@ -1,4 +1,4 @@
-import json, os
+import json, os, re
 from datetime import datetime, timezone
 from functools import wraps
 from dotenv import load_dotenv
@@ -92,8 +92,13 @@ def logout():
 def profile():
     d = dbm.get_db()
     if request.method == "POST":
-        f = {k: request.form.get(k, "").strip() for k in ("first_name", "last_name", "phone", "zip", "city", "state", "resume_url")}
-        d.execute("UPDATE users SET first_name=?,last_name=?,phone=?,zip=?,city=?,state=?,resume_url=? WHERE id=?",
+        f = {k: request.form.get(k, "").strip() for k in ("first_name", "last_name", "phone", "zip", "city", "state", "resume_url", "auth_us", "needs_sponsor")}
+        if not re.fullmatch(r"\d{5}", f["zip"]):
+            flash("Enter a 5-digit US ZIP code. Tsenta only supports US addresses.", "error")
+            return redirect(url_for("profile"))
+        for k in ("auth_us", "needs_sponsor"):
+            if f[k] not in ("yes", "no"): f[k] = ""
+        d.execute("UPDATE users SET first_name=?,last_name=?,phone=?,zip=?,city=?,state=?,resume_url=?,auth_us=?,needs_sponsor=? WHERE id=?",
                   (*f.values(), uid()))
         d.commit(); flash("Profile saved.", "ok")
         return redirect(url_for("profile"))
@@ -109,6 +114,8 @@ def candidate_of(u):
     c = {"firstName": u["first_name"], "lastName": u["last_name"], "email": u["email"], "phone": u["phone"], "zip": u["zip"]}
     if u["city"]: c["city"] = u["city"]
     if u["state"]: c["state"] = u["state"]
+    if u["auth_us"]: c["authorizedToWorkInUS"] = u["auth_us"] == "yes"       # only sent when the user told us
+    if u["needs_sponsor"]: c["needsSponsorship"] = u["needs_sponsor"] == "yes"
     return c
 
 
@@ -116,13 +123,15 @@ def candidate_of(u):
 @app.get("/jobs")
 @login_required
 def jobs():
-    q = {k: request.args.get(k, "").strip() for k in ("query", "country", "workplaceType")}
+    q = {k: request.args.get(k, "").strip() for k in ("query", "country", "workplaceType", "sponsorship", "onlyH1b")}
     results, note = [], None
     if any(q.values()):
         if apify.is_mock():
             results, note = apify.demo_jobs(), "Mock mode: showing the actor's sample jobs."
         else:
-            inp = {"maxJobs": 10, "postedWithinDays": 7, "onlyApplicable": True, **{k: v for k, v in q.items() if v}}
+            inp = {"maxJobs": 10, "postedWithinDays": 7, "onlyApplicable": True,
+                   **{k: v for k, v in q.items() if v and k != "onlyH1b"}}
+            if q["onlyH1b"]: inp["onlyH1bEmployers"] = True
             try:
                 rows = apify.search_jobs(inp, float(os.environ.get("MAX_CHARGE_SEARCH_USD", "0.10")))
                 results = [r for r in rows if r.get("url")]
@@ -195,7 +204,9 @@ def reconcile(d, row):
         items = apify.get_items(run["defaultDatasetId"])
         item = items[0] if items else None
         status = classify(item)
-        err = (item or {}).get("failureReason") or (item or {}).get("error")
+        e = (item or {}).get("error")
+        msg = e.get("message") if isinstance(e, dict) else e
+        err = msg or (item or {}).get("failureReason")
     else:
         err = f"Run {run['status']}"
     if status == "gmail_required":
