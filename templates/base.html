@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Careers{% endblock %} · IIT Mentors</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head><body>
+{% if mock %}<div class="banner">MOCK MODE: no Apify token set, applications are simulated locally.</div>
+{% elif not live %}<div class="banner">SANDBOX: real Tsenta actor, nothing is sent to employers.</div>
+{% else %}<div class="banner live">LIVE: applications are sent to real employers and are charged.</div>{% endif %}
+<header><a class="logo" href="/"><b>IIT</b> Mentors<small>CAREER ENGINE</small></a>
+<nav>{% set p = request.endpoint %}
+{% if user %}
+ <a class="{{ 'on' if p=='jobs' }}" href="{{ url_for('jobs') }}">Jobs</a>
+ <a class="{{ 'on' if p in ('applications','review_form') }}" href="{{ url_for('applications') }}">My applications</a>
+ <a class="{{ 'on' if p=='credits' }}" href="{{ url_for('credits') }}">Credits</a>
+ <a class="{{ 'on' if p=='profile' }}" href="{{ url_for('profile') }}">Profile</a>
+ <a class="chip" href="{{ url_for('credits') }}">{{ bal }} credits</a>
+ <a href="{{ url_for('logout') }}">Sign out</a>
+{% else %}<a class="chip" href="{{ url_for('auth') }}">Sign in</a>{% endif %}</nav></header>
+<main>{% with m = get_flashed_messages(with_categories=true) %}{% for c, t in m %}<div class="flash {{ c }}">{{ t }}</div>{% endfor %}{% endwith %}
+{% block body %}{% endblock %}</main></body></html>

@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block title %}My applications{% endblock %}{% block body %}
+<div class="card"><h2>My applications</h2>
+{% for r in rows %}{% set d = detail(r) %}<div class="job"><div>
+<h3>{{ r.job_title or r.job_url }}</h3><div class="meta">{{ r.company }} · {{ r.created }} {{ '· sandbox' if r.sandbox }}</div>
+{% if r.error %}<div class="meta">Reason: {{ r.error }}</div>{% endif %}
+{% if r.status=='gmail_required' %}<div class="meta">Connect Gmail so we can read the employer's verification code.
+{% if d.gmailConnectUrl %}<a href="{{ d.gmailConnectUrl }}" target="_blank" rel="noopener noreferrer">Connect Gmail</a>{% endif %}</div>{% endif %}
+{% if r.refunded %}<div class="meta">Credit refunded.</div>{% endif %}</div>
+<div style="text-align:right"><span class="badge {{ r.status }}">{{ r.status.replace('_',' ')|upper }}</span>
+{% if r.status=='needs_review' %}<p><a class="btn sm" href="{{ url_for('review_form', aid=r.id) }}">Review &amp; submit</a></p>{% endif %}</div></div>
+{% else %}<p>No applications yet. <a href="{{ url_for('jobs') }}">Find jobs</a></p>{% endfor %}</div>
+<script>
+if (document.querySelector('.badge:not(.submitted):not(.failed):not(.refused):not(.rejected):not(.needs_review):not(.gmail_required)')) {
+  const t = setInterval(async () => { const d = await (await fetch('{{ url_for("api_pending") }}')).json();
+    if (d.changed || !d.pending) { clearInterval(t); location.reload(); } }, 3000); }
+</script>{% endblock %}

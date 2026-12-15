@@ -1,0 +1,41 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap');
+:root{--navy:#12132b;--ink:#3b3d5c;--muted:#7a7c99;--blue:#4f46e5;--violet:#7c3aed;--orange:#f59e0b;
+ --bg:#f6f5ff;--line:#e8e6f5;--green:#16a34a;--red:#dc2626}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);
+ background:radial-gradient(1200px 500px at 85% -10%,#e9e4ff 0,transparent 60%),var(--bg)}
+a{color:var(--blue);text-decoration:none}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 5vw;background:#fffffff2;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.logo{font-weight:800;font-size:1.3rem;color:var(--navy)}.logo b{color:var(--orange)}
+.logo small{display:block;font:500 .6rem 'JetBrains Mono',monospace;letter-spacing:.2em;color:var(--muted)}
+nav{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+nav a{color:var(--ink);font-weight:500;padding:8px 0;border-bottom:3px solid transparent}
+nav a.on{color:var(--navy);border-color:var(--orange)}
+.chip{border:1px solid var(--line);border-radius:12px;padding:6px 14px;background:#fff;font-weight:600;color:var(--navy)}
+main{max-width:980px;margin:28px auto;padding:0 20px}
+.card{background:#fff;border-radius:24px;padding:28px;box-shadow:0 20px 50px #5b3df51a;margin-bottom:22px;border:1px solid #f0eefc}
+h1{font-size:2.3rem;font-weight:800;color:var(--navy);margin:.2em 0;letter-spacing:-.02em}
+h1 em{font-style:normal;color:var(--violet)}h2{color:var(--navy);margin:0 0 .6em}
+.pill{display:inline-block;font:500 .7rem 'JetBrains Mono',monospace;letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--line);border-radius:99px;padding:6px 14px;background:#fff;color:var(--blue)}
+.dot{display:inline-block;width:8px;height:8px;background:var(--green);border-radius:50%;margin-right:6px}
+input,select{font:inherit;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--navy);width:100%}
+input:focus,select:focus{outline:2px solid #c7c2ff}
+label{font-size:.85rem;font-weight:600;color:var(--navy);display:block;margin:12px 0 4px}
+.btn{display:inline-block;border:0;cursor:pointer;font:600 1rem Inter;color:#fff;padding:12px 26px;border-radius:99px;
+ background:linear-gradient(90deg,var(--blue),var(--violet));box-shadow:0 8px 20px #6d4df544}
+.btn.ghost{background:#fff;color:var(--blue);border:1px solid var(--line);box-shadow:none}
+.btn.sm{padding:8px 18px;font-size:.9rem}.btn.red{background:#fff;color:var(--red);border:1px solid #fecaca;box-shadow:none}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.job{display:flex;justify-content:space-between;gap:16px;align-items:center;border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin:10px 0}
+.job h3{margin:0;color:var(--navy);font-size:1.05rem}.meta{color:var(--muted);font-size:.88rem}
+.flash{padding:12px 16px;border-radius:14px;margin-bottom:14px;font-weight:500}
+.flash.ok{background:#ecfdf3;color:#166534}.flash.error{background:#fef2f2;color:#991b1b}.flash.info{background:#eef2ff;color:#3730a3}
+.badge{font-weight:700;font-size:.78rem;padding:4px 12px;border-radius:99px;background:#eef2ff;color:var(--blue);white-space:nowrap}
+.badge.submitted{background:#ecfdf3;color:var(--green)}.badge.failed,.badge.refused,.badge.rejected{background:#fef2f2;color:var(--red)}
+.badge.needs_review,.badge.gmail_required{background:#fffbeb;color:#b45309}
+.banner{background:#fffbeb;color:#92400e;text-align:center;padding:8px;font-size:.85rem;font-weight:600}
+.banner.live{background:#fef2f2;color:#991b1b}
+table{width:100%;border-collapse:collapse}td,th{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:.92rem}
+.pack{border:1px solid var(--line);border-radius:18px;padding:18px;text-align:center}.pack b{font-size:1.6rem;color:var(--navy)}
+.consent{display:flex;gap:8px;align-items:flex-start;font-size:.82rem;color:var(--muted);margin-top:8px}.consent input{width:auto;margin-top:3px}
+@media(max-width:640px){.job{flex-direction:column;align-items:flex-start}h1{font-size:1.8rem}}

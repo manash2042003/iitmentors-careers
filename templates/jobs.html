@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% block title %}Jobs{% endblock %}{% block body %}
+<div class="card"><span class="pill"><span class="dot"></span>Find and apply</span><h1>Search <em>jobs</em></h1>
+<form method="get" class="row" style="align-items:end">
+<div><label>Job title</label><input name="query" value="{{ q.query }}" placeholder="software engineer"></div>
+<div><label>Country</label><input name="country" value="{{ q.country or 'US' }}" maxlength="2"></div>
+<div><label>Workplace</label><select name="workplaceType"><option value="">Any</option>
+{% for w in ['REMOTE','HYBRID','ONSITE'] %}<option {{ 'selected' if q.workplaceType==w }}>{{ w }}</option>{% endfor %}</select></div>
+<div><button class="btn">Search</button></div></form>
+{% if note %}<div class="flash info" style="margin-top:14px">{{ note }}</div>{% endif %}
+{% for j in results %}<div class="job"><div><h3>{{ j.title }}</h3>
+<div class="meta">{{ j.companyName }} · {{ j.workplaceType }} · {{ (j.locations or [])|join('; ') }}
+{% if j.salaryMin %} · {{ j.salaryCurrency }} {{ j.salaryMin }}-{{ j.salaryMax or '?' }}/{{ j.salaryPeriod }}{% endif %}</div>
+<div class="meta"><a href="{{ j.url }}" target="_blank" rel="noopener noreferrer">View posting</a></div></div>
+<form method="post" action="{{ url_for('apply') }}"><input type="hidden" name="job_url" value="{{ j.url }}">
+<input type="hidden" name="title" value="{{ j.title }}"><input type="hidden" name="company" value="{{ j.companyName }}">
+<button class="btn sm">Apply · 1 credit</button>
+<label class="consent"><input type="checkbox" name="consent" value="1"> I allow applying to {{ j.companyName }} on my behalf</label></form></div>{% endfor %}
+</div>
+<div class="card"><h2>Have a job link?</h2><p class="meta">Use the employer's own page, not LinkedIn / Naukri.</p>
+<form method="post" action="{{ url_for('apply') }}"><input name="job_url" placeholder="https://jobs.example.com/..." required>
+<label class="consent"><input type="checkbox" name="consent" value="1"> I allow applying to this employer on my behalf</label>
+<p><button class="btn sm">Apply · 1 credit</button></p></form></div>{% endblock %}

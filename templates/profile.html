@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block title %}Profile{% endblock %}{% block body %}
+<div class="card"><h2>Your profile</h2><p class="meta">Tsenta fills forms only from what you give here. It never invents answers.</p>
+<form method="post"><div class="row">
+<div><label>First name</label><input name="first_name" value="{{ user.first_name }}" required></div>
+<div><label>Last name</label><input name="last_name" value="{{ user.last_name }}" required></div>
+<div><label>Phone (with country code)</label><input name="phone" value="{{ user.phone }}" placeholder="+91 98765 43210" required></div>
+<div><label>ZIP / PIN code</label><input name="zip" value="{{ user.zip }}" required></div>
+<div><label>City</label><input name="city" value="{{ user.city }}"></div>
+<div><label>State</label><input name="state" value="{{ user.state }}"></div></div>
+<label>Public resume URL (HTTPS PDF, max 5 MB). Needed only for live mode</label>
+<input name="resume_url" value="{{ user.resume_url }}" placeholder="https://...">
+<p class="meta">Note: Tsenta documents the ZIP as a 5-digit US ZIP. Test whether an Indian PIN code is accepted in sandbox.</p>
+<button class="btn">Save profile</button></form></div>{% endblock %}
