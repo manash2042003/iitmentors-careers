@@ -14,12 +14,12 @@
 <div class="meta">{{ j.companyName }} · {{ j.workplaceType }} · {{ (j.locations or [])|join('; ') }}
 {% if j.salaryMin %} · {{ j.salaryCurrency }} {{ j.salaryMin }}-{{ j.salaryMax or '?' }}/{{ j.salaryPeriod }}{% endif %}</div>
 <div class="meta"><a href="{{ j.url }}" target="_blank" rel="noopener noreferrer">View posting</a></div></div>
-<form method="post" action="{{ url_for('apply') }}"><input type="hidden" name="job_url" value="{{ j.url }}">
+<form method="post" action="{{ url_for('apply') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="job_url" value="{{ j.url }}">
 <input type="hidden" name="title" value="{{ j.title }}"><input type="hidden" name="company" value="{{ j.companyName }}">
 <button class="btn sm">Apply · 1 credit</button>
 <label class="consent"><input type="checkbox" name="consent" value="1"> I allow applying to {{ j.companyName }} on my behalf</label></form></div>{% endfor %}
 </div>
 <div class="card"><h2>Have a job link?</h2><p class="meta">Use the employer's own page, not LinkedIn / Naukri.</p>
-<form method="post" action="{{ url_for('apply') }}"><input name="job_url" placeholder="https://jobs.example.com/..." required>
+<form method="post" action="{{ url_for('apply') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input name="job_url" placeholder="https://jobs.example.com/..." required>
 <label class="consent"><input type="checkbox" name="consent" value="1"> I allow applying to this employer on my behalf</label>
 <p><button class="btn sm">Apply · 1 credit</button></p></form></div>{% endblock %}

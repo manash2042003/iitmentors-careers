@@ -2,15 +2,24 @@ import json, os, re
 from datetime import datetime, timezone
 from functools import wraps
 from dotenv import load_dotenv
-from flask import Flask, flash, g, jsonify, redirect, render_template, request, session, url_for
+from flask import Flask, flash, g, jsonify, redirect, render_template, request, send_file, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 load_dotenv()
-import apify_client as apify  # noqa: E402
+# Direct Tsenta API if a key is set, else Apify (or its offline mock). Both offer the same functions.
+if os.environ.get("TSENTA_API_KEY", "").strip():
+    import tsenta_client as apify  # noqa: E402
+else:
+    import apify_client as apify  # noqa: E402
 import db as dbm  # noqa: E402
+import resume  # noqa: E402
+import security  # noqa: E402
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", "dev-only-change-me")
+app.secret_key = security.secret_key()
+app.config.update(MAX_CONTENT_LENGTH=6 * 1024 * 1024, SESSION_COOKIE_SAMESITE="Lax")
+app.before_request(security.check_csrf)
+app.jinja_env.globals["csrf_token"] = security.csrf_token
 app.teardown_appcontext(dbm.close_db)
 dbm.init_db()
 
@@ -20,7 +29,7 @@ FAILED_TERMINAL = ("failed", "refused", "rejected")
 
 
 def now(): return datetime.now(timezone.utc).isoformat(timespec="seconds")
-def dev(): return os.environ.get("DEV_MODE", "true").lower() == "true"
+def dev(): return os.environ.get("DEV_MODE", "false").lower() == "true"
 def live_allowed(): return os.environ.get("ALLOW_LIVE_APPLY", "false").lower() == "true" and not apify.is_mock()
 
 
@@ -66,17 +75,22 @@ def auth():
         d = dbm.get_db()
         email, pw = request.form["email"].strip().lower(), request.form["password"]
         row = d.execute("SELECT * FROM users WHERE email=?", (email,)).fetchone()
+        key = (request.remote_addr, email)
         if request.form["action"] == "signup":
             if row or len(pw) < 6 or "@" not in email:
                 flash("Use a new email and a password of 6+ characters.", "error")
                 return redirect(url_for("auth"))
             cur = d.execute("INSERT INTO users(email,pw_hash) VALUES(?,?)", (email, generate_password_hash(pw)))
             add_ledger(d, cur.lastrowid, FREE_CREDITS, "free_trial")
-            d.commit(); session["uid"] = cur.lastrowid
+            d.commit(); session.clear(); session["uid"] = cur.lastrowid
             return redirect(url_for("profile"))
+        if security.too_many_attempts(key):
+            flash("Too many failed attempts. Try again in 15 minutes.", "error"); return redirect(url_for("auth"))
         if not row or not check_password_hash(row["pw_hash"], pw):
+            security.record_fail(key)
             flash("Wrong email or password.", "error"); return redirect(url_for("auth"))
-        session["uid"] = row["id"]
+        security.clear_fails(key)
+        session.clear(); session["uid"] = row["id"]
         return redirect(url_for("jobs"))
     return render_template("auth.html")
 
@@ -101,8 +115,61 @@ def profile():
         d.execute("UPDATE users SET first_name=?,last_name=?,phone=?,zip=?,city=?,state=?,resume_url=?,auth_us=?,needs_sponsor=? WHERE id=?",
                   (*f.values(), uid()))
         d.commit(); flash("Profile saved.", "ok")
+        if "drive.google.com" in f["resume_url"]:
+            flash("Saved, but a Google Drive link won't work for real applications: it opens a viewer page, not the PDF file.", "error")
         return redirect(url_for("profile"))
-    return render_template("profile.html")
+    gmail = None
+    if hasattr(apify, "gmail_status"):  # direct Tsenta API only
+        try:
+            gmail = apify.gmail_status(f"u{uid()}")
+        except apify.ApifyError as e:
+            gmail = {"error": str(e)}
+    return render_template("profile.html", gmail=gmail, has_resume=resume.exists(uid()))
+
+
+@app.post("/resume")
+@login_required
+def resume_upload():
+    err = resume.save(uid(), request.files.get("resume"))
+    flash(err or "Resume uploaded.", "error" if err else "ok")
+    return redirect(url_for("profile"))
+
+
+@app.get("/resume")
+@login_required
+def resume_download():  # only ever the signed-in user's own file
+    if not resume.exists(uid()):
+        return redirect(url_for("profile"))
+    return send_file(resume.path_for(uid()), mimetype="application/pdf", as_attachment=True, download_name="resume.pdf")
+
+
+@app.post("/resume/delete")
+@login_required
+def resume_delete():
+    resume.delete(uid()); flash("Resume deleted.", "ok")
+    return redirect(url_for("profile"))
+
+
+@app.errorhandler(413)
+def too_large(_):
+    flash("The resume must be 5 MB or smaller.", "error")
+    return redirect(url_for("profile"))
+
+
+@app.post("/gmail/<action>")
+@login_required
+def gmail_action(action):
+    if not hasattr(apify, "gmail_link") or action not in ("connect", "disconnect"):
+        return redirect(url_for("profile"))
+    u = dbm.get_db().execute("SELECT * FROM users WHERE id=?", (uid(),)).fetchone()
+    try:
+        if action == "connect":  # Tsenta refuses any Google account other than this email
+            return redirect(apify.gmail_link(f"u{uid()}", u["email"]))
+        apify.gmail_disconnect(f"u{uid()}")
+        flash("Gmail disconnected.", "ok")
+    except apify.ApifyError as e:
+        flash(str(e), "error")
+    return redirect(url_for("profile"))
 
 
 def profile_problem(u):
@@ -135,7 +202,9 @@ def jobs():
             try:
                 rows = apify.search_jobs(inp, float(os.environ.get("MAX_CHARGE_SEARCH_USD", "0.10")))
                 results = [r for r in rows if r.get("url")]
-                if not results:
+                if not results and apify.__name__ == "tsenta_client":
+                    note = "No jobs matched. Try fewer filters or different words."
+                elif not results:
                     note = "Search returned no jobs (a free Apify plan returns none). Showing sample jobs instead."
                     results = apify.demo_jobs()
             except apify.ApifyError as e:
@@ -159,6 +228,15 @@ def apply():
     sandbox = not live_allowed()
     if not sandbox and not u["resume_url"]:
         flash("Add a public resume URL to your profile for live applications.", "error"); return redirect(url_for("profile"))
+    if not sandbox and hasattr(apify, "gmail_status"):  # live applications need the verification codes
+        try:
+            connected = apify.gmail_status(f"u{uid()}")["connected"]
+        except apify.ApifyError:
+            connected = False
+        if not connected:
+            flash("Connect your Gmail on the profile page before applying.", "error")
+            return redirect(url_for("profile"))
+    d.execute("BEGIN IMMEDIATE")  # one apply at a time from the check until the credit is reserved
     if d.execute("SELECT 1 FROM applications WHERE user_id=? AND job_url=? AND status NOT IN ('failed','refused','rejected')",
                  (uid(), url)).fetchone():
         flash("You already applied to this job.", "error"); return redirect(url_for("applications"))
@@ -313,4 +391,4 @@ def credits_test():
 
 
 if __name__ == "__main__":
-    app.run(debug=True, port=5000)
+    app.run(debug=dev(), port=5000)  # the debugger must never be on in production

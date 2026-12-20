@@ -3,7 +3,7 @@
 <span class="pill"><span class="dot"></span>Auto-apply to jobs</span>
 <h1>Apply to jobs, <em>faster.</em></h1>
 <p>Sign up to get <b>free trial credits</b>. One credit = one application.</p>
-<form method="post"><label>Email</label><input name="email" type="email" required>
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><label>Email</label><input name="email" type="email" required>
 <label>Password</label><input name="password" type="password" minlength="6" required>
 <p style="display:flex;gap:10px"><button class="btn" name="action" value="signup">Create account</button>
 <button class="btn ghost" name="action" value="login">Sign in</button></p></form></div>{% endblock %}

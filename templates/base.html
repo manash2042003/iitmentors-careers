@@ -2,7 +2,7 @@
 <title>{% block title %}Careers{% endblock %} · IIT Mentors</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head><body>
 {% if mock %}<div class="banner">MOCK MODE: no Apify token set, applications are simulated locally.</div>
-{% elif not live %}<div class="banner">SANDBOX: real Tsenta actor, nothing is sent to employers.</div>
+{% elif not live %}<div class="banner">SANDBOX: real Tsenta service, nothing is sent to employers.</div>
 {% else %}<div class="banner live">LIVE: applications are sent to real employers and are charged.</div>{% endif %}
 <header><a class="logo" href="/"><b>IIT</b> Mentors<small>CAREER ENGINE</small></a>
 <nav>{% set p = request.endpoint %}

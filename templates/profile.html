@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% block title %}Profile{% endblock %}{% block body %}
 <div class="card"><h2>Your profile</h2><p class="meta">Tsenta fills forms only from what you give here. It never invents answers.</p>
-<form method="post"><div class="row">
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><div class="row">
 <div><label>First name</label><input name="first_name" value="{{ user.first_name }}" required></div>
 <div><label>Last name</label><input name="last_name" value="{{ user.last_name }}" required></div>
 <div><label>Phone (with country code)</label><input name="phone" value="{{ user.phone }}" placeholder="+91 98765 43210" required></div>
@@ -15,4 +15,19 @@
 <label>Public resume URL (HTTPS PDF, max 5 MB). Needed only for live mode</label>
 <input name="resume_url" value="{{ user.resume_url }}" placeholder="https://...">
 <p class="meta">Tsenta applies to US jobs and needs a real US ZIP. Only answer the two questions above if you are sure: they go on real forms.</p>
-<button class="btn">Save profile</button></form></div>{% endblock %}
+<button class="btn">Save profile</button></form></div>
+<div class="card"><h2>Resume</h2>
+{% if has_resume %}<p><span class="badge submitted">UPLOADED</span> <a href="{{ url_for('resume_download') }}">Download</a></p>
+<form method="post" action="{{ url_for('resume_delete') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn red sm">Delete</button></form>{% endif %}
+<form method="post" action="{{ url_for('resume_upload') }}" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+<label>{{ 'Replace your resume' if has_resume else 'Upload your resume' }} (PDF, max 5 MB)</label><input type="file" name="resume" accept="application/pdf" required>
+<p><button class="btn sm">Upload</button></p></form>
+<p class="meta">Saved on this computer for now. Live applications still use the public resume URL above.</p></div>
+{% if gmail %}<div class="card"><h2>Gmail for verification codes</h2>
+<p class="meta">Many employers email a code during application. Connecting <b>{{ user.email }}</b> lets Tsenta read your email for those codes. You can disconnect at any time.</p>
+{% if gmail.error %}<div class="flash error">{{ gmail.error }}</div>
+{% elif gmail.connected %}<p><span class="badge submitted">CONNECTED</span> {{ gmail.emailAddress or '' }}</p>
+<form method="post" action="{{ url_for('gmail_action', action='disconnect') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn red sm">Disconnect</button></form>
+{% else %}<p><span class="badge gmail_required">{{ 'EXPIRED' if gmail.status=='expired' else 'NOT CONNECTED' }}</span></p>
+<form method="post" action="{{ url_for('gmail_action', action='connect') }}" target="_blank"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn sm">Connect Gmail</button></form>
+<p class="meta">Opens in a new tab. When you finish, refresh this page.</p>{% endif %}</div>{% endif %}{% endblock %}

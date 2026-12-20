@@ -1,76 +1,60 @@
-# Run it locally (start here)
+# IIT Mentors Careers: auto-apply to US jobs (Flask + Tsenta API)
+
+Users search US jobs, give consent per employer, review the filled form and submit. Tsenta fills the employer's form.
+Credits: 1 credit = 1 application, reserved on apply, refunded if it fails or is rejected.
+
+## Run locally
 ```bash
-cd tsenta-platform
-python3 -m venv venv && source venv/bin/activate
+python -m venv venv
+venv\Scripts\activate          # Mac/Linux: source venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env
-python app.py            # http://localhost:5000
+copy .env.example .env         # Mac/Linux: cp .env.example .env
+python app.py                  # http://127.0.0.1:5000
 ```
-**Three modes, chosen by `.env`:**
-| Mode | `.env` | What happens |
+
+## Modes (chosen by `.env`)
+| Mode | `.env` | Result |
 |---|---|---|
-| Mock | `APIFY_TOKEN` empty | Fake Apify, fully offline. Job names decide the outcome: "forklift" -> refused (refund), "cashier" -> submitted, others -> needs your review |
-| Sandbox | add `APIFY_TOKEN` | Real Tsenta actor, free, nothing reaches employers. Job search needs a paid Apify plan, so without it the Jobs page shows the 10 sample jobs |
-| Live | + `ALLOW_LIVE_APPLY=true` | Real applications ($0.08 each). Needs paid plan, resume URL, Gmail connect |
+| Mock | no keys | Offline fake provider, for UI work |
+| Sandbox | `TSENTA_API_KEY=sk_test_...` | Real Tsenta API with fake employers, nothing charged |
+| Live | `TSENTA_API_KEY=sk_live_...` and `ALLOW_LIVE_APPLY=true` | Real applications, charged $0.06 each |
+| Apify | `APIFY_TOKEN=...` (and no Tsenta key) | Older route via the Apify actors, $0.08 each |
 
-**Files:** `app.py` routes and credit logic, `apify_client.py` Apify calls + mock, `db.py` SQLite (users, append-only credit ledger, applications), `templates/` + `static/style.css` IIT Mentors-style UI.
-**Moving into the IIT Mentors repo later:** `apify_client.py` and the `reconcile`/`refund_once` logic in `app.py` are the reusable core; the rest is UI/auth you'd replace with theirs.
-**Verified in sandbox (real actor):** apply -> NEEDS_REVIEW -> approve -> SUBMITTED works. The actor only accepts a 5-digit **US ZIP** (an Indian PIN gives invalid_candidate), so the product targets US jobs.
-**Known gaps (to do before real users):** CSRF protection, Razorpay payments, Apify webhook instead of polling (needs a public URL), hosted resume upload, Gmail connect flow untested (OUTPUT record shape unverified), real job search untested (needs paid Apify plan).
+A sandbox key can never send a live request, and a live key can never send a sandbox one (`tsenta_client.start_run`).
 
----
-# Job platform on Tsenta + Apify: a beginner's walkthrough
+## Status
+**Works in sandbox (tested end to end):** signup/login, profile, job search (Tsenta jobs database), apply, review/approve/reject,
+screening questions, refunds, duplicate-apply block, Gmail connect link, resume upload (local), CSRF, login rate limit.
 
-## 1. Concepts
-| Term | Meaning |
-|---|---|
-| **Actor** | A program that runs on Apify's cloud. Yours: `tsenta/job-search-api`, `tsenta/job-applications-api`. |
-| **Run** | One execution of an Actor with a JSON **input**. Has a status: READY, RUNNING, SUCCEEDED, FAILED, ABORTED, TIMED-OUT. |
-| **Dataset** | The rows a run outputs (one row per job / application). |
-| **Token** | Your password for the Apify API. Lives on the server only. |
-| **Pay-per-event** | Search: $0.005 per job returned. Apply: $0.08 per application actually sent. Sandbox and failed applications are free. |
-| **maxTotalChargeUsd** | A per-run spending cap. The backend always sets it. |
+**Not done:**
+- Razorpay payments (the Credits page shows packs, buttons disabled).
+- Resume storage that Tsenta can download from (needs a public HTTPS PDF URL; live mode reads `resume_url`).
+- Status updates by webhook (the app polls instead; webhooks need a public URL).
+- Real (live) applications: never tested. Use the free trial for the first one.
+- Password reset, email verification, admin view, error monitoring.
 
-Why a backend? The browser must never hold your token. Flow:
-`Browser -> your Flask server (has token) -> Apify -> Tsenta`.
+## Things to know about Tsenta
+- US only as far as documented: a 5-digit US ZIP is required (an Indian PIN code is rejected with `invalid_candidate`).
+- Jobs database: trial of 500 returned listings to 2027-01-31, then $500/month. Each returned job uses 1 unit.
+  `search_jobs` caches identical searches for an hour and returns at most 10 jobs per search.
+- Application price $0.06, failed applications are refunded. The first credit purchase ends the 25-application free trial.
+- Live applications need: a public PDF `resumeUrl` (no redirects), the candidate's Gmail connected (or another mail source),
+  and the candidate's permission for each employer.
+- Job boards (LinkedIn, Indeed...) and staffing agencies are refused.
 
-## 2. Get a token
-1. Sign up at https://console.apify.com (free).
-2. Settings -> API & Integrations -> copy your **Personal API token**.
-3. `cp .env.example .env` and paste it after `APIFY_TOKEN=`.
-Search needs a **paid Apify plan** (free plans get one row saying so). The apply sandbox is free.
+## Go-live checklist (first real application)
+1. One consenting person with a US address, ZIP and a resume.
+2. Resume as a direct public HTTPS PDF link (not a Google Drive viewer link).
+3. Their Gmail connected on the Profile page (the account email must be that Gmail).
+4. Live key in `.env`, `ALLOW_LIVE_APPLY=true`, restart. The red LIVE banner must show.
+5. Apply to one job with the free trial. Buy credit only after the 25 free applications are used.
 
-## 3. Sandbox test first (free, safe)
-```bash
-python3 -m venv venv && source venv/bin/activate
-pip install -r requirements.txt
-python sandbox_test.py
-```
-Expect a filled sample form, `status: NEEDS_REVIEW`, one question left for you, `charged: false`.
-Only the 10 sample URLs in the Actor's readme work in the sandbox (plus real job URLs, read from the URL alone).
+## Merging into the IIT Mentors repo
+- Reusable core: `tsenta_client.py` (API calls), the credit ledger and `refund_once`/`reconcile` in `app.py`, `security.py`.
+- Replace: login/users (use IIT Mentors' own), `resume.py` (use their file storage), `db.py` (use their database), templates/CSS.
+- Keep `TSENTA_API_KEY` and all secrets on the server only. Never put them in frontend code.
+- Money: store prices and balances in whole units (credits, paise). Keep the ledger append-only.
 
-## 4. Inputs and outputs
-- **Search** input (needs at least one of query/roleFamily/jobType/state/city/companyName/companyDomain): `query, country, workplaceType, salaryMin, postedWithinDays (1-30), maxJobs (<=300), onlyApplicable`.
-  Output row: `title, companyName, locations, workplaceType, salaryMin/Max, sponsorship, postedAt, url, canApply, listingId`.
-- **Apply** input: `mode ("apply"|"check"|"status"|"review"), sandbox, jobUrls (<=50, employer's own page, not LinkedIn etc.), candidate{firstName,lastName,email,phone,zip}, resumeUrl (live only), reviewBeforeSubmit`.
-  Output row: `status (SUBMITTED, NEEDS_REVIEW, REFUSED, FAILED...), applicationId, ats, review, failureReason, charged, nextStep`.
-- Apply is **slow** (minutes), so we use start run -> poll status -> read dataset. Search is quick, so one call does it all (`run-sync-get-dataset-items`, 300 s limit). See `apify_client.py`.
-
-## 5. Run the app
-```bash
-python app.py     # open http://localhost:5000
-```
-Search -> click **Apply (sandbox)** -> watch status poll to NEEDS_REVIEW.
-Tip: search uses `onlyApplicable=true` so every result is something Tsenta can apply to.
-
-## 6. Going live (only when ready)
-1. Paid Apify plan; candidate has given you permission.
-2. Candidate resume as public HTTPS PDF (`resumeUrl`).
-3. Set `ALLOW_LIVE_APPLY=true`, send `sandbox:false` from the client.
-4. First live run returns `gmailConnectUrl` (in the run's OUTPUT record): the candidate opens it once so Tsenta can read employer verification codes.
-5. Keep `reviewBeforeSubmit: true`; approve with `mode: "review"` (`applicationId`, `reviewId`, `decision`, `edits` for each `needsAnswer` field).
-6. Poll later with `mode: "status"` for applications still in progress.
-Each candidate can be applied to each job only once. `deleteCandidate` erases their data.
-
-## 7. Next steps
-Save candidates and applications in a database (SQLite), add user login, add the `review` form UI, add Apify webhooks instead of polling.
+## Files
+`app.py` routes and credit logic · `tsenta_client.py` Tsenta API · `apify_client.py` Apify route and mock · `db.py` SQLite ·
+`security.py` CSRF/rate limit/secret key · `resume.py` resume storage · `templates/`, `static/style.css` UI.

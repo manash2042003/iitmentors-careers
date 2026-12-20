@@ -2,6 +2,6 @@
 <div class="card"><h2>Credits: {{ bal }}</h2><p class="meta">1 credit = 1 application. Failed or rejected applications are refunded automatically.</p>
 <div class="row">{% for n, price, c in packs %}<div class="pack"><div>{{ n }}</div><b>₹{{ price }}</b><div class="meta">{{ c }} applications</div>
 <p><button class="btn sm ghost" disabled>Payments coming soon</button></p></div>{% endfor %}</div>
-{% if dev %}<form method="post" action="{{ url_for('credits_test') }}"><p><button class="btn sm ghost">DEV: add 10 test credits</button></p></form>{% endif %}</div>
+{% if dev %}<form method="post" action="{{ url_for('credits_test') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><p><button class="btn sm ghost">DEV: add 10 test credits</button></p></form>{% endif %}</div>
 <div class="card"><h2>History</h2><table><tr><th>When</th><th>Change</th><th>Reason</th></tr>
 {% for r in rows %}<tr><td>{{ r.created }}</td><td>{{ '%+d' % r.amount }}</td><td>{{ r.reason }}</td></tr>{% endfor %}</table></div>{% endblock %}

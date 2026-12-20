@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% block title %}Review{% endblock %}{% block body %}
 <div class="card"><h2>Review: {{ r.job_title or r.job_url }}</h2>
 <p class="meta">Tsenta filled this form. Answer any open question, then approve. Approving uses your credit; rejecting refunds it.</p>
-<form method="post"><input type="hidden" name="review_id" value="{{ review_id or '' }}">
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="review_id" value="{{ review_id or '' }}">
 {% for f in fields %}<label>{{ f.label or f.question or f.fieldId }}{% if f.needsAnswer %} <span style="color:#b45309">(needs your answer)</span>{% endif %}</label>
 {% if f.options %}<select name="f_{{ f.fieldId }}" {{ 'required' if f.needsAnswer }} {{ 'disabled' if f.editable == false }}>
 <option value="">Choose…</option>{% for o in f.options %}<option value="{{ o.value }}" {{ 'selected' if f.value == o.value }}>{{ o.label }}</option>{% endfor %}</select>
